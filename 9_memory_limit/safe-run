@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# safe-run: run a command under a hard memory limit, so a runaway run is stopped
+# by itself instead of taking down the whole computer (the user's rule "Never crash
+# Ubuntu", 2026-12-20, after an R run used all the memory and closed every session).
+#
+#   safe-run <command> [args…]           limit: 60% of this computer's memory, no swap
+#   SAFE_RUN_MEM=50% safe-run <command>  another share of this computer's memory
+#   SAFE_RUN_MEM=4G  safe-run <command>  a fixed limit (M or G)
+#
+# Nothing about the hardware is assumed: the default is worked out at each run from
+# the computer's own total memory (/proc/meminfo), so the same file serves an 8 GB
+# laptop and a 64 GB desktop. The limit is enforced by systemd (a user "scope" with
+# MemoryMax), and the command only starts once the limit is seen to be in force; if
+# systemd cannot set it, nothing runs (exit 3). Exit 137 means the limit stopped it.
+#
+# Source of truth: OpenQuali scripts/safe-run (copied to the startup package,
+# feature 9). Installed to ~/.local/bin by scripts/install-safe-run.sh.
+set -euo pipefail
+[[ $# -gt 0 ]] || { echo "usage: safe-run <command> [args…]" >&2; exit 2; }
+
+WANT="${SAFE_RUN_MEM:-60%}"
+if [[ "$WANT" =~ ^([0-9]{1,2})%$ ]]; then
+  PCT="${BASH_REMATCH[1]}"
+  (( PCT >= 10 && PCT <= 90 )) || { echo "safe-run: a share must be between 10% and 90%" >&2; exit 2; }
+  TOTAL_KB=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null || true)
+  [[ "$TOTAL_KB" =~ ^[0-9]+$ ]] || { echo "safe-run: cannot read this computer's memory; give SAFE_RUN_MEM=4G (say)" >&2; exit 2; }
+  MEM="$(( TOTAL_KB * PCT / 100 / 1024 ))M"
+elif [[ "$WANT" =~ ^[0-9]+[MG]$ ]]; then
+  MEM="$WANT"
+else
+  echo "safe-run: SAFE_RUN_MEM must look like 60%, 8G or 500M" >&2; exit 2
+fi
+
+command -v systemd-run >/dev/null 2>&1 || {
+  echo "safe-run: systemd-run is not available here, so no memory limit can be set; not running" >&2; exit 3; }
+
+CHECK='cg=$(sed -n "s/^0:://p" /proc/self/cgroup); [ "$(cat "/sys/fs/cgroup$cg/memory.max" 2>/dev/null || echo max)" != max ] || { echo "safe-run: the memory limit is not in force; not running" >&2; exit 3; }; exec "$@"'
+[[ -n "${SAFE_RUN_SHOW:-}" ]] && echo "safe-run: limit $MEM" >&2
+exec systemd-run --user --scope --quiet --collect -p MemoryMax="$MEM" -p MemorySwapMax=0 -- bash -c "$CHECK" safe-run "$@"

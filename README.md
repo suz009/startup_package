@@ -14,6 +14,7 @@ from. There is no single snapshot date for the package as a whole.
 | 1–6 | `2025-12-PhD-Lit-Review-Mode-1` | 2026-04-23 |
 | 7 | `openquali` | 2026-09-10 (`period_work` field added 2026-09-28) |
 | 8 | drafted by the user, fitted to the package here | 2026-09-28 |
+| 9 | `openquali` | 2026-12-21 |
 
 Improvements made later in a contributing repo do not auto-propagate; re-copy the
 subfolder if you want the latest.
@@ -58,6 +59,7 @@ actually has, and never edit this package from another repo's session.
 | 6 | [`6_notifications/`](6_notifications/) | Cross-platform desktop notification hook (Linux `notify-send` / macOS `osascript` / WSL→Windows BurntToast / terminal-bell fallback). Fires on Claude Code permission prompts, elicitation dialogs, idle prompts. |
 | 7 | [`7_backlog_protocol/`](7_backlog_protocol/) | A cumulative, machine-readable backlog that survives the session that raised each task: `TASK-NNN` ids, priority and status vocabularies, a back-reference to the session summary that created it, and a resolution when it closes. Includes a generator producing a readable Markdown view and a sortable, filterable, self-contained HTML view, plus the pre-commit hook that stops those views going stale. Each task carries a `period_work` rating (`yes` / `maybe` / `no`) for Feature 8. |
 | 8 | [`8_period_work_protocol/`](8_period_work_protocol/) | A protocol for leaving Claude working unsupervised for 30 minutes to 12 hours: a seven-step default workflow (below), pre-flight checks while the user is still present, a safety boundary that includes the repo's own guardrails, measured token budgets (`token_usage.py`), and one numbered review packet of questions and decisions at the end. |
+| 9 | [`9_memory_limit/`](9_memory_limit/) | `safe-run`: run anything heavy under a hard memory limit (default 60% of the computer's own memory), so a runaway run stops by itself instead of crashing the computer and every session. Includes an installer to `~/.local/bin` that checks the limit works, and the agent rule to add. Linux with systemd. |
 
 ---
 
